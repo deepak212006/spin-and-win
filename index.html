@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>The Diivine Opticians - Spin the Wheel</title>
+  <style>
+    :root{--size:min(68vw,510px);} /* Reduced by ~15% */
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;
+      display:flex;align-items:center;justify-content:center;
+      min-height:100vh;margin:0;
+      background-color:#f5f5dc;
+
+      /* colorful optical pattern (hosted image). Replace URL if you want a different pattern image */
+      background-image:url('C:\Users\HP\Desktop\Spin\frame.JPG');
+      background-size:200px 200px;
+      background-repeat:repeat;
+      color:#0b2545;
+      overflow:hidden;
+    }
+    .overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.45);z-index:0}
+    .card{position:relative;z-index:1;width:calc(var(--size) + 60px);background:white;border-radius:20px;box-shadow:0 8px 30px rgba(11,37,69,0.15);padding:25px;display:grid;grid-template-columns:1fr;gap:20px;align-items:center;text-align:center}
+    h1{margin:0;font-size:2rem;color:#0b2545;text-shadow:1px 1px 2px rgba(255,255,255,0.7)}
+    .wheel-wrap{position:relative;justify-self:center}
+    canvas#wheel{width:var(--size);height:var(--size);border-radius:50%;display:block;z-index:2;background:transparent}
+    .pointer{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100%;height:100%;pointer-events:none;z-index:3}
+    .pointer::after{content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:24px solid #ff3b30;border-radius:2px;filter:drop-shadow(0 2px 2px rgba(0,0,0,0.15))}
+    .controls{display:flex;gap:15px;justify-content:center;align-items:center;margin-top:10px}
+    button{background:linear-gradient(135deg,#0b2545,#1d4f91);color:white;border:0;padding:14px 24px;border-radius:12px;font-weight:600;cursor:pointer;transition:transform 0.2s ease,background 0.3s ease;font-size:1rem;box-shadow:0 4px 10px rgba(0,0,0,0.2)}
+    button:hover{background:linear-gradient(135deg,#1d4f91,#0b2545);transform:scale(1.05)}
+    button:disabled{opacity:0.5;cursor:not-allowed}
+    .small{font-size:13px;color:#2b4a6f;text-align:center}
+    footer{font-size:14px;color:#0b2545;text-align:center;font-weight:600}
+    .flash-card{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.8);background:white;padding:28px 40px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,0.3);z-index:20;text-align:center;opacity:0;transition:opacity 0.28s ease, transform 0.28s ease;font-size:1.4rem;font-weight:700;color:#0b2545;min-width:260px}
+    .flash-card small{display:block;margin-top:10px;font-style:italic;font-size:0.9rem;color:#333;font-weight:400}
+    .flash-card.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    canvas#confetti{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:15}
+    /* share popup */
+    .share-popup{position:fixed;top:calc(50% + 140px);left:50%;transform:translateX(-50%) scale(0.95);background:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 8px 24px rgba(0,0,0,0.18);z-index:21;opacity:0;transition:opacity .2s ease, transform .2s ease;min-width:260px;text-align:center}
+    .share-popup.show{opacity:1;transform:translateX(-50%) scale(1)}
+    .share-popup p{margin:6px 0 10px 0;font-size:0.95rem;color:#0b2545}
+    .share-btns{display:flex;gap:10px;justify-content:center}
+    .share-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+    .whatsapp{background:#25D366;color:white}
+    .instagram{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);color:white}
+    .close-share{position:absolute;top:6px;right:8px;background:transparent;border:0;font-size:18px;cursor:pointer;color:#666}
+    @media (max-width:420px){:root{--size:272px}}
+  </style>
+</head>
+<body>
+  <div class="overlay"></div>
+
+  <main class="card" role="main" aria-labelledby="title">
+    <h1 id="title">The Diivine Opticians</h1>
+    <h2 style="margin:0;">Spin the Wheel & Win</h2>
+
+    <div class="wheel-wrap" aria-hidden="false">
+      <canvas id="wheel" width="600" height="600" aria-label="Prize wheel"></canvas>
+      <div class="pointer" aria-hidden="true"></div>
+    </div>
+
+    <div class="controls">
+      <button id="spinBtn" type="button">🎯 Spin</button>
+      <button id="resetBtn" type="button">🔄 Reset</button>
+    </div>
+
+    <p class="small">Click <strong>Spin</strong> to test your luck !</p>
+    <footer id="result">Good luck!</footer>
+  </main>
+
+  <canvas id="confetti"></canvas>
+
+  <div id="flashCard" class="flash-card" role="status" aria-live="polite"></div>
+
+  <!-- Share popup -->
+  <div id="sharePopup" class="share-popup" aria-hidden="true">
+    <button class="close-share" aria-label="Close">✕</button>
+    <p id="shareText">Share your win and get an extra surprise!</p>
+    <div class="share-btns">
+      <a id="waLink" class="share-btn whatsapp" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a id="igLink" class="share-btn instagram" href="#" target="_blank" rel="noopener noreferrer">Instagram</a>
+    </div>
+  </div>
+
+  <!-- sound -->
+  <audio id="winSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_cff1b6de8d.mp3?filename=success-1-6297.mp3"></audio>
+
+  <script>
+  (function(){
+    // --- configuration ---
+    const labels = ['10% OFF','Free BluBlok Lens','₹500 Voucher','Try Again','Buy 1 Get 50% Off','20% OFF','Free Frame','Grand Prize'];
+    const conditions = {
+      '10% OFF': 'T&C - On shopping of ₹2000 and above',
+      'Free BluBlok Lens': 'T&C - On shopping of ₹2000 and above',
+      '₹500 Voucher': 'T&C - Applicable on shopping of ₹2500 and above',
+      'Buy 1 Get 50% Off on Second Frame': 'T&C - Applicable on shopping of ₹2000 and above',
+      '20% OFF': 'T&C - On shopping of ₹2500 and above',
+      'Free Frame': 'T&C - On shopping of ₹2500 and above'
+    };
+
+    // Grand prize options (random pick when land on Grand Prize)
+    const grandPrizes = [
+      "35% OFF on Crizal Lenses",
+      "25% OFF on Ray-Ban Frame",
+      "20% OFF on Ray-Ban Sunglass",
+      "25% OFF on Calvin Klein",
+      "25% OFF on Tommy Hilfiger",
+      "20% OFF on Varilux"
+    ];
+
+    // Instagram handle
+    const instagramHandle = "the.diivineopticians"; // used in the share message
+    const instagramProfileUrl = `https://instagram.com/${instagramHandle}`;
+
+    // --- elements ---
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const confettiCanvas = document.getElementById('confetti');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    const flashCard = document.getElementById('flashCard');
+    const spinBtn = document.getElementById('spinBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultEl = document.getElementById('result');
+    const winSound = document.getElementById('winSound');
+    const sharePopup = document.getElementById('sharePopup');
+    const shareText = document.getElementById('shareText');
+    const waLink = document.getElementById('waLink');
+    const igLink = document.getElementById('igLink');
+    const closeShare = sharePopup.querySelector('.close-share');
+
+    // size & drawing helpers
+    const sizePx = Math.min(canvas.width, canvas.height);
+    const center = { x: sizePx / 2, y: sizePx / 2 };
+    const radius = sizePx/2 - 6;
+    const segments = labels.length;
+
+    // wheel state
+    let rotation = 0; // radians
+    let isSpinning = false;
+
+    // confetti particles
+    let confettiParticles = [];
+
+    // draw wheel
+    function drawWheel(){
+      ctx.clearRect(0,0,sizePx,sizePx);
+      const segAngle = (Math.PI*2) / segments;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#fff';
+      ctx.textAlign = 'center';
+	      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 18px system-ui, sans-serif';
+
+      for(let i=0;i<segments;i++){
+        const start = rotation + i * segAngle;
+        const end = start + segAngle;
+        ctx.fillStyle = `hsl(${i * (360/segments)}, 75%, 55%)`;
+        ctx.beginPath();
+        ctx.moveTo(center.x, center.y);
+        ctx.arc(center.x, center.y, radius, start, end);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // label
+        ctx.save();
+        const mid = start + segAngle/2;
+        const textRadius = radius * 0.66;
+        ctx.translate(center.x + Math.cos(mid) * textRadius, center.y + Math.sin(mid) * textRadius);
+        ctx.rotate(mid + Math.PI/2);
+        ctx.fillStyle = '#07203a';
+        wrapText(ctx, labels[i], 0, 0, segAngle * textRadius * 0.9, 16);
+        ctx.restore();
+      }
+
+      // outer ring
+      ctx.beginPath();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#e6eef8';
+      ctx.arc(center.x, center.y, radius+3, 0, Math.PI*2);
+      ctx.stroke();
+
+      // center
+      ctx.beginPath();
+      ctx.fillStyle = '#fff';
+      ctx.arc(center.x, center.y, 56, 0, Math.PI*2);
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#d7e6fb';
+      ctx.stroke();
+
+      ctx.fillStyle = '#0b2545';
+      ctx.font = '600 16px system-ui, sans-serif';
+      ctx.fillText('Tap to Spin', center.x, center.y);
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight){
+      const words = text.split(' ');
+      let line = '';
+      let testLine = '';
+      let lineArray = [];
+      for(let n=0;n<words.length;n++){
+        testLine = line + words[n] + ' ';
+        if(context.measureText(testLine).width > maxWidth && n > 0){
+          lineArray.push(line.trim());
+          line = words[n] + ' ';
+        } else {
+          line = testLine;
+        }
+      }
+      lineArray.push(line.trim());
+      const totalHeight = lineArray.length * lineHeight;
+      let startY = y - totalHeight/2 + lineHeight/2;
+      for(let i=0;i<lineArray.length;i++){
+        context.fillText(lineArray[i], x, startY + i*lineHeight);
+      }
+    }
+
+    function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+    // spin logic
+    function spinToIndex(index){
+      if(isSpinning) return;
+      isSpinning = true; spinBtn.disabled = true; resetBtn.disabled = true;
+
+      const segAngle = (Math.PI*2) / segments;
+      const fullRotations = Math.floor(Math.random()*4) + 5; // 5..8 full spins
+      const targetAngleForIndex = (segments - index) * segAngle - segAngle/2;
+      const currentNormalized = (rotation % (Math.PI*2) + Math.PI*2) % (Math.PI*2);
+      const desired = -Math.PI/2 - targetAngleForIndex;
+      const finalRotation = desired + fullRotations * Math.PI*2;
+      let delta = finalRotation - currentNormalized;
+      if(delta < 0) delta += Math.PI*2;
+
+      const duration = 6000 + Math.random()*2000; // 6-8s
+      const start = performance.now();
+      const startRot = rotation;
+
+      function frame(now){
+        const elapsed = now - start;
+        const t = Math.min(1, elapsed / duration);
+        const eased = easeOutCubic(t);
+        rotation = startRot + delta * eased;
+        drawWheel();
+        if(t < 1){
+          requestAnimationFrame(frame);
+        } else {
+          isSpinning = false; spinBtn.disabled = false; resetBtn.disabled = false;
+          // determine landed index robustly
+          const landedAngle = (rotation + Math.PI/2) % (Math.PI*2);
+          const landedIndex = Math.floor((segments - (landedAngle / segAngle)) % segments);
+          const win = labels[(landedIndex + segments) % segments];
+          resultEl.textContent = `You won: ${win}`;
+          // show flash card (which will handle confetti/sound/share logic)
+          showFlashCard(win);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // pick index with weighting (reduce chance for Grand Prize)
+    function spinRandom(){
+      // Weighted indices to make Grand Prize rare:
+      // indices: 0:10% OFF,1:Free BluBlok Lens,2:₹500,3:TryAgain,4:Buy1Get50%off,5:20%OFF,6:FreeFrame,7:GrandPrize
+      const weighted = [0,0,0,0,1,1,1,1,2,2,3,3,3,3,3,4,4,4,4,5,5,5,6,6,6,7,7]; // fewer 7s
+      const index = weighted[Math.floor(Math.random()*weighted.length)];
+      spinToIndex(index);
+    }
+
+    // Flash card logic: shows prize and T&C small line when applicable
+    function showFlashCard(prize){
+      let message = prize;
+
+      if(prize === "10% OFF" || prize === "Free BluBlok Lens"){
+        message += `<small>${conditions['10% OFF']}</small>`;
+        flashCard.innerHTML = message;
+        flashCard.classList.add('show');
+        // celebratory UI for normal prize
+        triggerConfetti();
+        winSound.currentTime = 0; winSound.play();
+        showShare(prize);
+      } else if(prize === "₹500 Voucher"){
+        message += `<small>${conditions['₹500 Voucher']}</small>`;
+        flashCard.innerHTML = message;
+        flashCard.classList.add('show');
+        triggerConfetti();
+        winSound.currentTime = 0; winSound.play();
+        showShare(prize);
+      } else if(prize === "Buy 1 Get 50% Off"){
+        message += `<small>${conditions['Buy 1 Get  50% Off']}</small>`;
+        flashCard.innerHTML = message;
+        flashCard.classList.add('show');
+        triggerConfetti();
+        winSound.currentTime = 0; winSound.play();
+        showShare(prize);
+      } else if(prize === "20% OFF" || prize === "Free Frame"){
+        message += `<small>${conditions[prize]}</small>`;
+        flashCard.innerHTML = message;
+        flashCard.classList.add('show');
+        triggerConfetti();
+        winSound.currentTime = 0; winSound.play();
+        showShare(prize);
+      } else if(prize === "Grand Prize"){
+        // choose random grand prize message
+        const randomGrand = grandPrizes[Math.floor(Math.random() * grandPrizes.length)];
+        const grandMsg = `<strong>${randomGrand}</strong><small>T&C - Applicable on shopping of ₹2500 and above</small>`;
+        flashCard.innerHTML = grandMsg;
+        flashCard.classList.add('show');
+        triggerConfetti();
+        winSound.currentTime = 0; winSound.play();
+        showShare(randomGrand); // share the actual grand prize text
+      } else if(prize === "Try Again"){
+        flashCard.innerHTML = prize;
+        flashCard.classList.add('show');
+        // no confetti, no sound, no share for Try Again
+      }
+
+      // auto-hide flash card after a while
+      setTimeout(()=> flashCard.classList.remove('show'), 3600);
+    }
+
+    // --- confetti ---
+    function triggerConfetti(){
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      confettiParticles = Array.from({length:150}, ()=>({
+        x: Math.random()*confettiCanvas.width,
+        y: Math.random()*-confettiCanvas.height,
+        r: Math.random()*6+2,
+        d: Math.random()*150+50,
+        color: `hsl(${Math.random()*360},100%,60%)`
+      }));
+      requestAnimationFrame(drawConfetti);
+      setTimeout(()=> confettiParticles = [], 3600);
+    }
+
+    function drawConfetti(){
+      confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+      confettiParticles.forEach(p=>{
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(p.x,p.y,p.r,p.r);
+        p.y += p.d/80;
+        p.x += Math.sin(p.y/10);
+        if(p.y>confettiCanvas.height) p.y = -10;
+      });
+      if(confettiParticles.length>0) requestAnimationFrame(drawConfetti);
+    }
+
+    // --- share popup ---
+    function showShare(prizeText){
+      // do not show for Try Again
+      if(!prizeText || prizeText === "Try Again") return;
+
+      // build WhatsApp message (no website, include IG handle)
+      const waMessage = `I just won ${prizeText} at The Diivine Opticians!  Spin your luck too — follow @${instagramHandle}`;
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
+      waLink.href = waUrl;
+
+      // instagram link opens profile (user can tag you)
+      igLink.href = instagramProfileUrl;
+
+      // change share popup text with prize summary
+      shareText.textContent = `Share your win (${prizeText}) and get an extra surprise!`;
+      sharePopup.classList.add('show');
+      sharePopup.setAttribute('aria-hidden','false');
+
+      // auto-hide after 7 seconds
+      clearTimeout(sharePopup._timeout);
+      sharePopup._timeout = setTimeout(()=> hideShare(), 7000);
+    }
+
+    function hideShare(){
+      sharePopup.classList.remove('show');
+      sharePopup.setAttribute('aria-hidden','true');
+      clearTimeout(sharePopup._timeout);
+    }
+
+    closeShare.addEventListener('click', hideShare);
+    // if user clicks outside share area - keep simple: clicking close only
+
+    // --- events ---
+    spinBtn.addEventListener('click', spinRandom);
+    resetBtn.addEventListener('click', ()=>{ rotation = 0; drawWheel(); resultEl.textContent = 'Good luck!'; });
+
+    // keyboard accessibility: allow space/enter to spin
+    canvas.tabIndex = 0;
+    canvas.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spinRandom(); } });
+
+    // resize confetti canvas
+    function resizeConfetti(){
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    // initial draw
+    drawWheel();
+
+  })();
+  </script>
+</body>
+</html>
